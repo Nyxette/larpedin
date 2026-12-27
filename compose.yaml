@@ -1,0 +1,16 @@
+services:
+ redis:
+  image: redis:8
+  ports:
+   - "127.0.0.1:6379:6379"
+  
+ postgres:
+  image: pgvector/pgvector:0.8.7-pg17
+  ports:
+   - "127.0.0.1:5432:5432"
+  environment:
+   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  volumes: 
+   - pgdata:/var/lib/postgresql/data
+volumes:
+ pgdata:
