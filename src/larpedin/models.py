@@ -28,5 +28,5 @@ class RawEmail(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     source: Mapped[str]
     message_id: Mapped[str] = mapped_column(unique=True)
-    receieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     storage_key: Mapped[str]
