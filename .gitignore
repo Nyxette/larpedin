@@ -1,0 +1,8 @@
+design.md
+CLAUDE.md
+credentials.json
+token.json
+.env
+.venv/
+__pycache__/
+data/raw/
