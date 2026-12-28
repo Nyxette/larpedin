@@ -6,3 +6,5 @@ token.json
 .venv/
 __pycache__/
 data/raw/
+claude_progress.md
+client_secret*.json
