@@ -1,4 +1,6 @@
+import base64
 import os.path
+from pathlib import Path
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -6,6 +8,7 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 
 SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]
+ALERT_QUERY = "from:(jobalerts-noreply@linkedin.com OR jobalert@indeed.com OR alert@indeed.com OR do-not-reply@indeed.com OR donotreply@jobalert.indeed.com OR naukrialerts@naukri.com OR resdex@naukri.com)"
 
 
 def get_service():
@@ -37,7 +40,26 @@ def find_message_ids(service, query):
     return [message["id"] for message in messages]
 
 
+def download_email(service, message_id):
+    result = (
+        service.users()
+        .messages()
+        .get(userId="me", id=message_id, format="raw")
+        .execute()
+    )
+    return base64.urlsafe_b64decode(result["raw"])
+
+
+def save_email(message_id, content):
+    path = Path("data/raw") / f"{message_id}.eml"
+    path.write_bytes(content)
+    return path
+
+
 if __name__ == "__main__":
     service = get_service()
-    ids = find_message_ids(service, "in:inbox")
+    ids = find_message_ids(service, ALERT_QUERY)
     print(len(ids), "emails found")
+    for id in ids:
+        email_content = download_email(service, id)
+        save_email(id, email_content)
