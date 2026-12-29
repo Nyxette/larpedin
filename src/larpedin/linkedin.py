@@ -23,9 +23,15 @@ def read_card(card):
     return job_title, company_name, location, rest
 
 
+def read_link(card):
+    link = card.find("a")["href"]
+    job_id = link.split("?")[0].split("/")[6]
+    return job_id, f"https://www.linkedin.com/jobs/view/{job_id}/"
+
+
 if __name__ == "__main__":
     html = get_html("data/raw/1a2bfe616a103ce6.eml")
     cards = find_cards(html)
     for card in cards:
         title, company, location, remainder = read_card(card)
-        print(title, "|", company, "|", location, "|", remainder)
+        print(read_link(card))
