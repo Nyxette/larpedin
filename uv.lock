@@ -892,6 +892,7 @@ dependencies = [
     { name = "google-auth-httplib2" },
     { name = "google-auth-oauthlib" },
     { name = "psycopg", extra = ["binary"] },
+    { name = "pydantic" },
     { name = "python-dotenv" },
     { name = "sqlalchemy" },
 ]
@@ -905,6 +906,7 @@ requires-dist = [
     { name = "google-auth-httplib2", specifier = ">=0.4.4" },
     { name = "google-auth-oauthlib", specifier = ">=1.6.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.11" },
+    { name = "pydantic", specifier = ">=2.14.4" },
     { name = "python-dotenv", specifier = ">=1.2.5" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
 ]

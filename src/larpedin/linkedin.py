@@ -4,6 +4,8 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
+from larpedin.schemas import Posting
+
 
 def get_html(path):
     message = email.message_from_bytes(Path(path).read_bytes(), policy=policy.default)
@@ -29,9 +31,26 @@ def read_link(card):
     return job_id, f"https://www.linkedin.com/jobs/view/{job_id}/"
 
 
+def parse_alert(html):
+    postings = []
+    for card in find_cards(html):
+        job_title, company_name, location, rest = read_card(card)
+        job_id, link = read_link(card)
+        postings.append(
+            Posting(
+                source="linkedin",
+                external_job_id=job_id,
+                title=job_title,
+                company=company_name,
+                location=location,
+                url=link,
+                details=rest,
+            )
+        )
+    return postings
+
+
 if __name__ == "__main__":
     html = get_html("data/raw/1a2bfe616a103ce6.eml")
-    cards = find_cards(html)
-    for card in cards:
-        title, company, location, remainder = read_card(card)
-        print(read_link(card))
+    for posting in parse_alert(html):
+        print(posting)
