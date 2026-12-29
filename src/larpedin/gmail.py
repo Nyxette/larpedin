@@ -1,14 +1,22 @@
 import base64
 import os.path
+from datetime import UTC, datetime
 from pathlib import Path
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
+from sqlalchemy import select
+
+from larpedin.db import Session
+from larpedin.models import RawEmail, User
 
 SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]
-ALERT_QUERY = "from:(jobalerts-noreply@linkedin.com OR jobalert@indeed.com OR alert@indeed.com OR do-not-reply@indeed.com OR donotreply@jobalert.indeed.com OR naukrialerts@naukri.com OR resdex@naukri.com)"
+ALERT_QUERIES = {
+    "linkedin": "from:jobalerts-noreply@linkedin.com",
+    "indeed": "from:donotreply@jobalert.indeed.com",
+}
 
 
 def get_service():
@@ -47,7 +55,8 @@ def download_email(service, message_id):
         .get(userId="me", id=message_id, format="raw")
         .execute()
     )
-    return base64.urlsafe_b64decode(result["raw"])
+    received_at = datetime.fromtimestamp(int(result["internalDate"]) / 1000, tz=UTC)
+    return base64.urlsafe_b64decode(result["raw"]), received_at
 
 
 def save_email(message_id, content):
@@ -56,10 +65,45 @@ def save_email(message_id, content):
     return path
 
 
+def save_row(session, user, source, message_id, received_at, storage_key):
+    session.add(
+        RawEmail(
+            user_id=user.id,
+            source=source,
+            message_id=message_id,
+            received_at=received_at,
+            storage_key=storage_key,
+        )
+    )
+    session.commit()
+
+
+def already_have(session, message_id):
+    return (
+        session.scalars(
+            select(RawEmail).where(RawEmail.message_id == message_id)
+        ).first()
+        is not None
+    )
+
+
 if __name__ == "__main__":
     service = get_service()
-    ids = find_message_ids(service, ALERT_QUERY)
-    print(len(ids), "emails found")
-    for id in ids:
-        email_content = download_email(service, id)
-        save_email(id, email_content)
+    with Session() as session:
+        owner = session.scalars(select(User)).one()
+        for source, query in ALERT_QUERIES.items():
+            message_ids = find_message_ids(service, query)
+            print(len(message_ids), "emails found")
+            for message_id in message_ids:
+                if already_have(session, message_id):
+                    continue
+                email_content, received_at = download_email(service, message_id)
+                file_path = save_email(message_id, email_content)
+                save_row(
+                    session,
+                    owner,
+                    source,
+                    message_id,
+                    received_at,
+                    file_path.as_posix(),
+                )
