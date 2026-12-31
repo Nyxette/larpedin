@@ -87,23 +87,27 @@ def already_have(session, message_id):
     )
 
 
-if __name__ == "__main__":
+def fetch_alerts(session):
     service = get_service()
+    owner = session.scalars(select(User)).one()
+    for source, query in ALERT_QUERIES.items():
+        message_ids = find_message_ids(service, query)
+        print(len(message_ids), "emails found")
+        for message_id in message_ids:
+            if already_have(session, message_id):
+                continue
+            email_content, received_at = download_email(service, message_id)
+            file_path = save_email(message_id, email_content)
+            save_row(
+                session,
+                owner,
+                source,
+                message_id,
+                received_at,
+                file_path.as_posix(),
+            )
+
+
+if __name__ == "__main__":
     with Session() as session:
-        owner = session.scalars(select(User)).one()
-        for source, query in ALERT_QUERIES.items():
-            message_ids = find_message_ids(service, query)
-            print(len(message_ids), "emails found")
-            for message_id in message_ids:
-                if already_have(session, message_id):
-                    continue
-                email_content, received_at = download_email(service, message_id)
-                file_path = save_email(message_id, email_content)
-                save_row(
-                    session,
-                    owner,
-                    source,
-                    message_id,
-                    received_at,
-                    file_path.as_posix(),
-                )
+        fetch_alerts(session)
