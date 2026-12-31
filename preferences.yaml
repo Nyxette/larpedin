@@ -1,0 +1,7 @@
+title_include: [python, ai, artificial intelligence, ml, machine learning, data, software, backend, developer, engineer, product]
+title_exclude: [senior, sr, lead, principal, director, head, vp, vice president]
+cities: [gurugram, gurgaon]
+points_per_word: 20
+work_mode_points:
+  on-site: 20
+  hybrid: 10
