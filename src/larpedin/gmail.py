@@ -88,6 +88,7 @@ def already_have(session, message_id):
 
 
 def fetch_alerts(session):
+    alert_counter = 0
     service = get_service()
     owner = session.scalars(select(User)).one()
     for source, query in ALERT_QUERIES.items():
@@ -106,6 +107,8 @@ def fetch_alerts(session):
                 received_at,
                 file_path.as_posix(),
             )
+            alert_counter += 1
+    return alert_counter
 
 
 if __name__ == "__main__":
